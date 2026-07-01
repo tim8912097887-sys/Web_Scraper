@@ -8,6 +8,7 @@ import (
 
 	"github.com/tim8912097887-sys/web_scraper/cmd/api"
 	"github.com/tim8912097887-sys/web_scraper/internal/configs"
+	"github.com/tim8912097887-sys/web_scraper/internal/db"
 )
 
 func main() {
@@ -24,6 +25,15 @@ func main() {
 	}
     
 	ctx := context.Background()
+
+	// Connect to the database
+	db, err := db.Init(db.DbConfig{DbUrl: envConfigs.DbUrl, Logger: logger, Ctx: ctx})
+	if err != nil {
+		logger.Error("Failed to connect to database", "error", err)
+		os.Exit(1)
+	}
+
+	defer db.Close()
 
 	// Create api config and run the API server
 	apiConfig := api.ApiConfig{
