@@ -1,8 +1,14 @@
 package api
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -14,6 +20,7 @@ type v1Api struct {
 type ApiConfig struct {
 	Addr string
 	Logger *slog.Logger
+	ShutdownTimeout time.Duration
 }
 
 func NewAPI(apiConfig ApiConfig) *v1Api {
@@ -33,10 +40,54 @@ func (a *v1Api) Mount() http.Handler {
 	return router
 }
 
-func (a *v1Api) Run(h http.Handler) error {
-	if err := http.ListenAndServe(a.apiConfig.Addr,h); err != nil {
+func (a *v1Api) Run(ctx context.Context, h http.Handler) error {
+
+	server := &http.Server{
+		Addr:    a.apiConfig.Addr,
+		Handler: h,
+		ReadHeaderTimeout: 2 * time.Second,
+        WriteTimeout:      10 * time.Second,
+        IdleTimeout:       120 * time.Second,
+	}
+	
+	// Channel to notify when the server has initialized faiure
+	serverErrorCh := make(chan error, 1)
+
+	go func() {
+		a.apiConfig.Logger.Info("Starting API server", slog.String("addr", a.apiConfig.Addr))
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			serverErrorCh <- err
+		}
+	}()
+
+	// Shutdown channel to listen for termination signals
+	shutdownCh := make(chan os.Signal, 1)
+	// Notify the serverErrorCh when the shutdown signal is received
+	signal.Notify(shutdownCh, os.Interrupt, syscall.SIGTERM)
+
+	defer signal.Stop(shutdownCh)
+
+	select {
+	case err := <-serverErrorCh:
+		return err
+	case <-shutdownCh:
+		a.apiConfig.Logger.Info("Shutdown signal received, shutting down API server", slog.String("reason", "shutdown signal received"))
+	case <-ctx.Done():
+		a.apiConfig.Logger.Info("Shutdown signal received, shutting down API server", slog.String("reason", "context cancelled"))
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), a.apiConfig.ShutdownTimeout)
+	defer cancel()
+	
+	if err := server.Shutdown(ctx); err != nil {
+		a.apiConfig.Logger.Error("failed to shut down the server",slog.Any("error", err))
+		if closeErr := server.Close(); closeErr != nil {
+			a.apiConfig.Logger.Error("failed to close the server",slog.Any("error", err))
+			return errors.Join(err,closeErr)
+		}
 		return err
 	}
-	a.apiConfig.Logger.Info("API server stopped",slog.String("addr", a.apiConfig.Addr))
+
+	a.apiConfig.Logger.Info("server shut down gracefully")
 	return nil
 }
