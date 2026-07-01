@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
 )
 
@@ -32,12 +33,27 @@ func NewAPI(apiConfig ApiConfig) *v1Api {
 
 func (a *v1Api) Mount() http.Handler {
 
-	router := chi.NewRouter()
+	r := chi.NewRouter()
 
-	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+	r.Use(cors.Handler(cors.Options{
+		// AllowedOrigins:   []string{"https://foo.com"}, // Use this to allow specific origin hosts
+		AllowedOrigins:   []string{"https://*", "http://*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: false,
+		MaxAge:           300, // Maximum value not ignored by any of major browsers
+	}))
+
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		json.SuccessJson(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	return router
+
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+        json.ErrorJson(w, http.StatusNotFound, "Resource not found", "The requested resource could not be found")
+    })
+	
+	return r
 }
 
 func (a *v1Api) Run(ctx context.Context, h http.Handler) error {
