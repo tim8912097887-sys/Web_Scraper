@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tim8912097887-sys/web_scraper/cmd/api"
+	"github.com/tim8912097887-sys/web_scraper/internal/configs"
 )
 
 func main() {
@@ -16,10 +17,17 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, handlerOpts))
 	slog.SetDefault(logger)
 
+	// Load configs
+	envConfigs, err := configs.InitConfigs()
+	if err != nil {
+		logger.Error("Failed to load configs", "error", err)
+	}
+    
 	ctx := context.Background()
 
+	// Create api config and run the API server
 	apiConfig := api.ApiConfig{
-		Addr:   ":8080",
+		Addr:   envConfigs.Addr,
 		Logger: logger,
 		ShutdownTimeout: 10 * time.Second,
 	}
