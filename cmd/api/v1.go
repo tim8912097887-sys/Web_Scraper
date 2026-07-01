@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
 )
 
 type v1Api struct {
@@ -34,8 +35,7 @@ func (a *v1Api) Mount() http.Handler {
 	router := chi.NewRouter()
 
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("OK"))
+		json.SuccessJson(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	return router
 }
