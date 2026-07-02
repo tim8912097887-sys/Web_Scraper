@@ -13,7 +13,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 	"github.com/tim8912097887-sys/web_scraper/internal/db/queries"
+	"github.com/tim8912097887-sys/web_scraper/internal/feed"
 	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
+	"github.com/tim8912097887-sys/web_scraper/internal/shared/middleware"
 	"github.com/tim8912097887-sys/web_scraper/internal/user"
 )
 
@@ -47,14 +49,25 @@ func (a *v1Api) Mount(db *queries.Queries) http.Handler {
 		MaxAge:           300, // Maximum value not ignored by any of major browsers
 	}))
 
-	userRepository := user.NewRepository(db)
-	userService := user.NewService(userRepository)
-	userHandler := user.NewHandler(userService, a.apiConfig.Logger)
+	// User layer setup
+	userRepository := user.NewUserRepository(db)
+	userService := user.NewUserService(userRepository)
+	userHandler := user.NewUserHandler(userService, a.apiConfig.Logger)
 
 	// Mount the v1 API routes
 	r.Route("/api/v1/users", func(r chi.Router) {
         userHandler.RegisterRoutes(r)
     })
+
+	// Feed layer setup
+	feedRepository := feed.NewFeedRepository(db)
+	feedService := feed.NewFeedService(feedRepository)
+	feedHandler := feed.NewFeedHandler(feedService, a.apiConfig.Logger)
+
+	// Mount the v1 API routes
+	r.Route("/api/v1/feeds", func(r chi.Router) {
+		feedHandler.RegisterRoutes(r, middleware.AuthMiddleware, db)
+	})
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		json.SuccessJson(w, http.StatusOK, map[string]string{"status": "ok"})

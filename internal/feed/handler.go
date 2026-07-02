@@ -1,0 +1,60 @@
+package feed
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/tim8912097887-sys/web_scraper/internal/db/queries"
+	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
+	"github.com/tim8912097887-sys/web_scraper/internal/shared/middleware"
+	"github.com/tim8912097887-sys/web_scraper/internal/shared/validation"
+)
+
+type FeedService interface {
+	createFeed(ctx context.Context, feed CreateFeedSchema,user queries.User) (FeedDTO, error)
+}
+
+type handler struct {
+	feedService FeedService
+	logger      *slog.Logger
+}
+
+func NewFeedHandler(feedService FeedService, logger *slog.Logger) *handler {
+	return &handler{
+		feedService: feedService,
+		logger:      logger,
+	}
+}
+
+func (h *handler) RegisterRoutes(c chi.Router, middleware middleware.AuthMiddlewareType, db *queries.Queries) {
+	c.Post("/", middleware(h.CreateFeed,db))
+}
+
+func (h *handler) CreateFeed(w http.ResponseWriter, r *http.Request, user queries.User) {
+	
+	if user.ID == uuid.Nil {
+		h.logger.Error("Unauthorized access attempt", slog.Any("user", user))
+		json.ErrorJson(w, http.StatusUnauthorized, "UNAUTHORIZED", "User is not authorized to create a feed")
+		return
+	}
+	var createFeedInput CreateFeedSchema
+	var createdFeed FeedDTO
+	var err error
+	// Validate the request body and bind it to the CreateFeedSchema struct
+	createFeedInput, err = validation.BindAndValidate[CreateFeedSchema](r)
+	if err != nil {
+		h.logger.Error("Failed to bind and validate request", slog.Any("error", err))
+		json.ErrorJson(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
+		return
+	}
+	createdFeed, err = h.feedService.createFeed(r.Context(), createFeedInput, user)
+	if err != nil {
+		h.logger.Error("Failed to create feed", slog.Any("error", err))
+		json.ErrorJson(w, http.StatusInternalServerError, "INTERNAL_ERROR", err.Error())
+		return
+	}
+	json.SuccessJson(w, http.StatusCreated, createdFeed)
+}

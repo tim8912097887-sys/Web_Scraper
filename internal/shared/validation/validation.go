@@ -1,4 +1,4 @@
-package user
+package validation
 
 import (
 	"encoding/json"
@@ -7,10 +7,6 @@ import (
 
 	"github.com/go-playground/validator/v10"
 )
-
-type CreateUserSchema struct {
-	Name    string `json:"name" validate:"required,min=2,max=100"`
-}
 
 
 func BindAndValidate[T any](r *http.Request) (T, error) {

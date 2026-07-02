@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
+	"github.com/tim8912097887-sys/web_scraper/internal/shared/validation"
 )
 
 type UserService interface {
@@ -18,7 +19,7 @@ type handler struct {
 	logger *slog.Logger
 }
 
-func NewHandler(userService UserService, logger *slog.Logger) *handler {
+func NewUserHandler(userService UserService, logger *slog.Logger) *handler {
 	return &handler{
 		userService: userService,
 		logger: logger,
@@ -34,7 +35,7 @@ func (h *handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	var createdUser UserDTO
 	var user CreateUserSchema
 	var err error
-	user, err = BindAndValidate[CreateUserSchema](r)
+	user, err = validation.BindAndValidate[CreateUserSchema](r)
 	if err != nil {
 		h.logger.Error("Failed to bind and validate request", slog.Any("error", err))
 		json.ErrorJson(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())

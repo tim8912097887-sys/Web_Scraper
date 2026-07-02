@@ -11,7 +11,7 @@ type repository struct {
 	db *queries.Queries
 }
 
-func NewRepository(db *queries.Queries) *repository {
+func NewUserRepository(db *queries.Queries) *repository {
 	return &repository{db: db}
 }
 
