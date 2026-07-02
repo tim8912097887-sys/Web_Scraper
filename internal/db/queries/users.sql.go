@@ -7,20 +7,19 @@ package queries
 
 import (
 	"context"
-	"database/sql"
 
 	"github.com/google/uuid"
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (id, name, created_at, updated_at)
-VALUES ($1, $2, NOW(), NOW())
-RETURNING id, name, created_at, updated_at
+INSERT INTO users (id, name, created_at, updated_at, api_key)
+VALUES ($1, $2, NOW(), NOW(), encode(sha256(random()::text::bytea), 'hex'))
+RETURNING id, name, created_at, updated_at, api_key
 `
 
 type CreateUserParams struct {
 	ID   uuid.UUID
-	Name sql.NullString
+	Name string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -31,6 +30,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Name,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ApiKey,
 	)
 	return i, err
 }

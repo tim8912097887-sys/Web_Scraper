@@ -12,7 +12,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
+	"github.com/tim8912097887-sys/web_scraper/internal/db/queries"
 	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
+	"github.com/tim8912097887-sys/web_scraper/internal/user"
 )
 
 type v1Api struct {
@@ -31,7 +33,7 @@ func NewAPI(apiConfig ApiConfig) *v1Api {
 	}
 }
 
-func (a *v1Api) Mount() http.Handler {
+func (a *v1Api) Mount(db *queries.Queries) http.Handler {
 
 	r := chi.NewRouter()
 
@@ -44,6 +46,15 @@ func (a *v1Api) Mount() http.Handler {
 		AllowCredentials: false,
 		MaxAge:           300, // Maximum value not ignored by any of major browsers
 	}))
+
+	userRepository := user.NewRepository(db)
+	userService := user.NewService(userRepository)
+	userHandler := user.NewHandler(userService, a.apiConfig.Logger)
+
+	// Mount the v1 API routes
+	r.Route("/api/v1/users", func(r chi.Router) {
+        userHandler.RegisterRoutes(r)
+    })
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		json.SuccessJson(w, http.StatusOK, map[string]string{"status": "ok"})

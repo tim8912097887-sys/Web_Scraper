@@ -5,7 +5,6 @@
 package queries
 
 import (
-	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,7 +12,8 @@ import (
 
 type User struct {
 	ID        uuid.UUID
-	Name      sql.NullString
+	Name      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	ApiKey    string
 }

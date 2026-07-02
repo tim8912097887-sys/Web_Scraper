@@ -9,6 +9,7 @@ import (
 	"github.com/tim8912097887-sys/web_scraper/cmd/api"
 	"github.com/tim8912097887-sys/web_scraper/internal/configs"
 	"github.com/tim8912097887-sys/web_scraper/internal/db"
+	"github.com/tim8912097887-sys/web_scraper/internal/db/queries"
 )
 
 func main() {
@@ -35,6 +36,8 @@ func main() {
 
 	defer db.Close()
 
+	queriesDb := queries.New(db)
+
 	// Create api config and run the API server
 	apiConfig := api.ApiConfig{
 		Addr:   envConfigs.Addr,
@@ -42,7 +45,7 @@ func main() {
 		ShutdownTimeout: 10 * time.Second,
 	}
 	api := api.NewAPI(apiConfig)
-	if err := api.Run(ctx,api.Mount()); err != nil {
+	if err := api.Run(ctx,api.Mount(queriesDb)); err != nil {
 		logger.Error("API server failed", "error", err)
 		os.Exit(1)
 	}
