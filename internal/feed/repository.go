@@ -24,3 +24,22 @@ func (r *repository) CreateFeed(ctx context.Context, feedPayload CreateFeedSchem
 	})
 	return feed, err
 }	
+
+func (r *repository) GetFeeds(ctx context.Context) ([]queries.Feed, error) {
+	feeds, err := r.db.GetFeeds(ctx)
+	return feeds, err
+}
+
+func (r *repository) GetFollowedFeedsByUser(ctx context.Context, user queries.User) ([]queries.Feed, error) {
+	feeds, err := r.db.GetFeedFollowsByUserID(ctx, user.ID)
+	return feeds, err
+}
+
+func (r *repository) CreateFeedFollow(ctx context.Context, feedFollowInput CreateFeedFollowSchema, user queries.User) (queries.FeedFollow, error) {
+	feedFollow, err := r.db.CreateFeedFollow(ctx, queries.CreateFeedFollowParams{
+		ID:   uuid.New(),
+		FeedID: feedFollowInput.FeedID,
+		UserID: user.ID,
+	})
+	return feedFollow, err
+}
