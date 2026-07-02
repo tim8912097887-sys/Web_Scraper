@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/tim8912097887-sys/web_scraper/internal/db/queries"
 	"github.com/tim8912097887-sys/web_scraper/internal/feed"
+	feed_follow "github.com/tim8912097887-sys/web_scraper/internal/feed-follow"
 	"github.com/tim8912097887-sys/web_scraper/internal/shared/json"
 	"github.com/tim8912097887-sys/web_scraper/internal/shared/middleware"
 	"github.com/tim8912097887-sys/web_scraper/internal/user"
@@ -67,6 +68,16 @@ func (a *v1Api) Mount(db *queries.Queries) http.Handler {
 	// Mount the v1 API routes
 	r.Route("/api/v1/feeds", func(r chi.Router) {
 		feedHandler.RegisterRoutes(r, middleware.AuthMiddleware, db)
+	})
+
+	// Feed follow layer setup
+	feedFollowRepository := feed_follow.NewFeedFollowRepository(db)
+	feedFollowService := feed_follow.NewFeedFollowService(feedFollowRepository)
+	feedFollowHandler := feed_follow.NewFeedFollowHandler(feedFollowService, a.apiConfig.Logger)
+
+	// Mount the v1 API routes
+	r.Route("/api/v1/feed-follows", func(r chi.Router) {
+		feedFollowHandler.RegisterRoutes(r, middleware.AuthMiddleware, db)
 	})
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {

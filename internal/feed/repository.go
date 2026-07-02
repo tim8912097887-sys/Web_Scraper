@@ -34,12 +34,3 @@ func (r *repository) GetFollowedFeedsByUser(ctx context.Context, user queries.Us
 	feeds, err := r.db.GetFeedFollowsByUserID(ctx, user.ID)
 	return feeds, err
 }
-
-func (r *repository) CreateFeedFollow(ctx context.Context, feedFollowInput CreateFeedFollowSchema, user queries.User) (queries.FeedFollow, error) {
-	feedFollow, err := r.db.CreateFeedFollow(ctx, queries.CreateFeedFollowParams{
-		ID:   uuid.New(),
-		FeedID: feedFollowInput.FeedID,
-		UserID: user.ID,
-	})
-	return feedFollow, err
-}

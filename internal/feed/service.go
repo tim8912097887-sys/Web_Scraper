@@ -10,7 +10,6 @@ type FeedRepository interface {
 	CreateFeed(ctx context.Context, feedPayload CreateFeedSchema, user queries.User) (queries.Feed, error)
 	GetFeeds(ctx context.Context) ([]queries.Feed, error)
 	GetFollowedFeedsByUser(ctx context.Context, user queries.User) ([]queries.Feed, error)
-    CreateFeedFollow(ctx context.Context, feedFollow CreateFeedFollowSchema, user queries.User) (queries.FeedFollow, error)
 }
 
 type service struct {
@@ -53,23 +52,6 @@ func (s *service) getFollowedFeedsByUser(ctx context.Context, user queries.User)
 		feedDTOs = append(feedDTOs, s.DataToDTO(feed))
 	}
 	return feedDTOs, nil
-}
-
-func (s *service) createFeedFollow(ctx context.Context, feedFollow CreateFeedFollowSchema, user queries.User) (FeedFollowDTO, error) {
-	feedFollowData, err := s.repo.CreateFeedFollow(ctx, feedFollow, user)
-	if err != nil {
-		return FeedFollowDTO{}, err
-	}
-	feedFollowDTO := s.DataToFeedFollowDTO(feedFollowData)
-	return feedFollowDTO, nil	
-}
-
-func (s *service) DataToFeedFollowDTO(feedFollow queries.FeedFollow) FeedFollowDTO {
-	return FeedFollowDTO{
-		ID:     feedFollow.ID,
-		FeedID: feedFollow.FeedID,
-		UserID: feedFollow.UserID,
-	}
 }
 
 func (s *service) DataToDTO(feed queries.Feed) FeedDTO {
