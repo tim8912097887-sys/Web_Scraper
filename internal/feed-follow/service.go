@@ -19,6 +19,7 @@ type FeedFollowRepository interface {
     DeleteFeedFollow(ctx context.Context, feedId uuid.UUID, user queries.User) error
 	GetFeedFollow(ctx context.Context, feedFollowId uuid.UUID) (queries.FeedFollow, error)
 	GetFeedById(ctx context.Context, feedId uuid.UUID) (queries.Feed, error)
+	GetFeedPosts(ctx context.Context, user queries.User) ([]queries.Post, error)
 }
 
 type service struct {
@@ -27,6 +28,18 @@ type service struct {
 
 func NewFeedFollowService(repo FeedFollowRepository) *service {
 	return &service{repo: repo}
+}
+
+func (s *service) getFollowedFeedPosts(ctx context.Context, user queries.User) ([]PostDTO, error) {
+	feedPosts, err := s.repo.GetFeedPosts(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	var postDTOs []PostDTO
+	for _, post := range feedPosts {
+		postDTOs = append(postDTOs, s.PostDataToDTO(post))
+	}
+	return postDTOs, nil
 }
 
 func (s *service) createFeedFollow(ctx context.Context, feedFollow CreateFeedFollowSchema, user queries.User) (FeedFollowDTO, error) {
@@ -68,5 +81,19 @@ func (s *service) DataToDTO(feedFollow queries.FeedFollow) FeedFollowDTO {
 		ID:     feedFollow.ID,
 		FeedID: feedFollow.FeedID,
 		UserID: feedFollow.UserID,
+	}
+}
+
+func (s *service) PostDataToDTO(post queries.Post) PostDTO {
+	
+	var description *string
+	if post.Description.Valid {
+		description = &post.Description.String
+	}
+	return PostDTO{
+		ID:        post.ID,
+		Title:     post.Title,
+		Url:       post.Url,
+		Description: description,
 	}
 }

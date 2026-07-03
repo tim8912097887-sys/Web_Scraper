@@ -6,11 +6,14 @@ import (
 	"os"
 	"time"
 
+	"github.com/tim8912097887-sys/web_scraper/internal/scrap"
+
 	"github.com/tim8912097887-sys/web_scraper/cmd/api"
 	"github.com/tim8912097887-sys/web_scraper/internal/configs"
 	"github.com/tim8912097887-sys/web_scraper/internal/db"
 	"github.com/tim8912097887-sys/web_scraper/internal/db/queries"
 )
+
 
 func main() {
 	handlerOpts := &slog.HandlerOptions{
@@ -38,6 +41,7 @@ func main() {
 
 	queriesDb := queries.New(db)
 
+	go scrap.StartScraping(queriesDb,5,time.Minute,logger)
 	// Create api config and run the API server
 	apiConfig := api.ApiConfig{
 		Addr:   envConfigs.Addr,

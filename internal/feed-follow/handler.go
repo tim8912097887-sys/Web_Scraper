@@ -17,6 +17,7 @@ import (
 type FeedFollowService interface {
 	createFeedFollow(ctx context.Context, feedFollow CreateFeedFollowSchema, user queries.User) (FeedFollowDTO, error)
     deleteFeedFollow(ctx context.Context, feedId uuid.UUID, user queries.User) error
+	getFollowedFeedPosts(ctx context.Context, user queries.User) ([]PostDTO, error)
 }
 
 type handler struct {
@@ -34,6 +35,23 @@ func NewFeedFollowHandler(feedFollowService FeedFollowService, logger *slog.Logg
 func (h *handler) RegisterRoutes(c chi.Router, middleware middleware.AuthMiddlewareType, db *queries.Queries) {
 	c.Post("/", middleware(h.CreateFeedFollow,db))
 	c.Delete("/{feed-follow-id}", middleware(h.DeleteFeedFollow,db))
+	c.Get("/posts", middleware(h.GetFollowedFeedPosts,db))
+}
+
+func (h *handler) GetFollowedFeedPosts(w http.ResponseWriter, r *http.Request, user queries.User) {
+	if user.ID == uuid.Nil {
+		h.logger.Error("Unauthorized access attempt", slog.Any("user", user))
+		json.ErrorJson(w, http.StatusUnauthorized, "UNAUTHORIZED", "User is not authorized to create a feed")
+		return
+	}
+
+	feedPosts, err := h.feedService.getFollowedFeedPosts(r.Context(), user)
+	if err != nil {
+		h.logger.Error("Failed to get followed feeds", slog.Any("error", err))
+		json.ErrorJson(w, http.StatusInternalServerError, "INTERNAL_ERROR", err.Error())
+		return
+	}
+	json.SuccessJson(w, http.StatusOK, feedPosts)
 }
 
 func (h *handler) CreateFeedFollow(w http.ResponseWriter, r *http.Request, user queries.User) {

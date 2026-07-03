@@ -41,3 +41,8 @@ func (r *repository) GetFeedById(ctx context.Context, feedId uuid.UUID) (queries
 	feed, err := r.db.GetFeed(ctx, feedId)
 	return feed, err
 }
+
+func (r *repository) GetFeedPosts(ctx context.Context, user queries.User) ([]queries.Post, error) {
+	feedPosts, err := r.db.GetUserFollowedPosts(ctx,user.ID)
+	return feedPosts, err
+}

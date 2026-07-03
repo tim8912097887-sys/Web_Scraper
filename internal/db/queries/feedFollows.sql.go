@@ -68,7 +68,7 @@ func (q *Queries) GetFeedFollow(ctx context.Context, id uuid.UUID) (FeedFollow, 
 }
 
 const getFeedFollowsByUserID = `-- name: GetFeedFollowsByUserID :many
-SELECT feeds.id, feeds.user_id, feeds.url, feeds.name, feeds.created_at, feeds.updated_at FROM feed_follows JOIN feeds ON feed_follows.feed_id = feeds.id WHERE feed_follows.user_id = $1
+SELECT feeds.id, feeds.user_id, feeds.url, feeds.name, feeds.created_at, feeds.updated_at, feeds.last_fetched_at FROM feed_follows JOIN feeds ON feed_follows.feed_id = feeds.id WHERE feed_follows.user_id = $1
 `
 
 func (q *Queries) GetFeedFollowsByUserID(ctx context.Context, userID uuid.UUID) ([]Feed, error) {
@@ -87,6 +87,7 @@ func (q *Queries) GetFeedFollowsByUserID(ctx context.Context, userID uuid.UUID) 
 			&i.Name,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.LastFetchedAt,
 		); err != nil {
 			return nil, err
 		}
